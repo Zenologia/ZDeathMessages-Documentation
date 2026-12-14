@@ -2,7 +2,7 @@
 *Developed by Zenologia*
 
 A hierarchical, template-driven death message system built for Paper servers — supporting PvP mechanism and weapon-group routing, per-mob PvE templates, world-specific overrides, staff views, vanish integration, per-player toggles, and three storage backends.  
-Designed for flexibility and admin control, with a built-in test command and debug mode so you can verify every message without staging real deaths.
+Use `/zdm test` to preview a template and `/zdm debug` to check which message was sent during a real death.
 
 ## What it does (and doesn't) do
 
@@ -17,7 +17,7 @@ Designed for flexibility and admin control, with a built-in test command and deb
 - ✅ Three storage backends for toggle persistence: YAML (default), SQLite, MySQL (HikariCP).
 - ✅ PlaceholderAPI support in message templates — victim context by default, optional killer context.
 - ✅ LEGACY (`&c` color codes) and MINIMESSAGE formatting, configurable globally or per template.
-- ✅ `/zdm test` — simulate any death scenario without requiring an actual death.
+- ✅ `/zdm test` — preview a PvP or PvE message for an online player.
 - ✅ `/zdm debug` — per-player debug toggle that prints resolved messages to console.
 - ✅ Safe reload — validates `config.yml` YAML syntax before applying; keeps current config live on parse errors.
 - ❌ Only handles vanilla damage causes/sources — deaths caused by non-vanilla custom plugin damage are skipped and left untouched.
@@ -36,7 +36,7 @@ Designed for flexibility and admin control, with a built-in test command and deb
 - 🗄️ YAML, SQLite, and MySQL storage backends (HikariCP); auto-fallback to YAML on failure
 - 💬 PlaceholderAPI expansion in templates (victim and optional killer context)
 - 🔤 LEGACY and MINIMESSAGE format support, globally and per template
-- 🧪 `/zdm test` command to simulate PvP and PvE deaths without staging them
+- 🧪 Preview individual templates with `/zdm test`
 - 🐛 `/zdm debug` per-admin debug mode with console output
 - 🔒 YAML syntax validation on reload — plugin stays live on config errors
 - 💡 Tab completion for all command arguments
@@ -251,13 +251,23 @@ A world inherits `enabled` and `regions.disabled` separately. Set `regions.disab
 |---|---|---|
 | `/zdm` | Toggle your own custom death messages on/off | `zdeathmessages.toggle` |
 | `/zdm toggle` | Toggle your own custom death messages on/off | `zdeathmessages.toggle` |
-| `/zdm toggle <player>` | Toggle another player's custom death messages | `zdeathmessages.admin` |
+| `/zdm toggle <player>` | Toggle another online player’s custom death messages | `zdeathmessages.admin` |
 | `/zdm reload` | Reload the plugin configuration | `zdeathmessages.admin` |
-| `/zdm test <victim> PVE <entity\|cause\|mechanism> [weaponMaterial\|mechanism] [mechanism]` | Simulate a PvE death | `zdeathmessages.admin` |
-| `/zdm test <victim> PVP <killerName\|NONE> [cause\|mechanism] [weaponMaterial\|mechanism] [mechanism]` | Simulate a PvP death | `zdeathmessages.admin` |
+| `/zdm test <victim> PVE <entity\|cause\|mechanism> [weaponMaterial\|mechanism] [mechanism]` | Preview a PvE message | `zdeathmessages.admin` |
+| `/zdm test <victim> PVP <killerName\|NONE> [cause\|mechanism] [weaponMaterial\|mechanism] [mechanism]` | Preview a PvP message | `zdeathmessages.admin` |
 | `/zdm debug` | Toggle console debug output for your player session | `zdeathmessages.debug` |
 
-`/zdm` is an alias for `/zdeathmessages`. Tab-completion is included for all arguments.
+`/zdm` is an alias for `/zdeathmessages`.
+
+### Testing a message
+
+The victim must be online. A PvP killer can be offline, but the distance will be blank. Use `NONE` for an unknown killer.
+
+- `/zdm test Alex PVE CACTUS` previews cactus damage.
+- `/zdm test Alex PVE CONTACT MAGMA_BLOCK` uses the magma block mechanism.
+- `/zdm test Alex PVE WIND_CHARGE` picks the mechanism. Use `ENTITY:WIND_CHARGE` to pick the entity instead. In the weapon slot, `MATERIAL:MAGMA_BLOCK` forces an item match.
+
+Only the sender sees the preview. It picks one message, using the staff version when available and enabled for that sender. It leaves out the extra public copy, labels and separator. WorldGuard regions, player toggles, other death-message plugins and vanished-victim rules only apply to live deaths.
 
 ---
 
