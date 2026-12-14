@@ -308,11 +308,14 @@ Requires EssentialsX, SuperVanish, or PremiumVanish. All hooks use reflection an
 
 **Vanished victim:**
 - With `victim-suppress-public: true` (default), no message is sent to non-staff viewers.
-- Staff viewers receive the `victim-staff-message` template instead (if configured).
+- Staff who have custom messages enabled receive the `victim-staff-message` template if configured.
 
 **Vanished killer:**
 - Public-facing messages use `vanished-killer-public-name` (default: `Someone`) in place of the killer's real name.
-- Staff-only messages show the killer's real name unredacted.
+- Staff-only messages show the killer’s real name.
+- The victim’s death screen and players who opted out of custom messages get a generic death message with no killer name.
+
+In worlds and regions where ZDM handles the death, these settings take priority over an event message changed by another plugin. ZDM still honours a cleared message in step-aside mode. It can’t change chat sent directly by another plugin.
 
 ---
 
