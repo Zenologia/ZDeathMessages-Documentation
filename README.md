@@ -2,7 +2,7 @@
 *Developed by Zenologia*
 
 A hierarchical, template-driven death message system built for Paper servers — supporting PvP mechanism and weapon-group routing, per-mob PvE templates, world-specific overrides, staff views, vanish integration, per-player toggles, and three storage backends.  
-Designed for flexibility and admin control, with a built-in test command and debug mode so you can verify every message without staging real deaths.
+Use `/zdm test` to preview a template and `/zdm debug` to check which message was sent during a real death.
 
 ## What it does (and doesn't) do
 
@@ -17,7 +17,7 @@ Designed for flexibility and admin control, with a built-in test command and deb
 - ✅ Three storage backends for toggle persistence: YAML (default), SQLite, MySQL (HikariCP).
 - ✅ PlaceholderAPI support in message templates — victim context by default, optional killer context.
 - ✅ LEGACY (`&c` color codes) and MINIMESSAGE formatting, configurable globally or per template.
-- ✅ `/zdm test` — simulate any death scenario without requiring an actual death.
+- ✅ `/zdm test` — preview a PvP or PvE message for an online player.
 - ✅ `/zdm debug` — per-player debug toggle that prints resolved messages to console.
 - ✅ Safe reload — validates `config.yml` YAML syntax before applying; keeps current config live on parse errors.
 - ❌ Only handles vanilla damage causes/sources — deaths caused by non-vanilla custom plugin damage are skipped and left untouched.
@@ -36,7 +36,7 @@ Designed for flexibility and admin control, with a built-in test command and deb
 - 🗄️ YAML, SQLite, and MySQL storage backends (HikariCP); auto-fallback to YAML on failure
 - 💬 PlaceholderAPI expansion in templates (victim and optional killer context)
 - 🔤 LEGACY and MINIMESSAGE format support, globally and per template
-- 🧪 `/zdm test` command to simulate PvP and PvE deaths without staging them
+- 🧪 Preview individual templates with `/zdm test`
 - 🐛 `/zdm debug` per-admin debug mode with console output
 - 🔒 YAML syntax validation on reload — plugin stays live on config errors
 - 💡 Tab completion for all command arguments
@@ -61,7 +61,7 @@ Designed for flexibility and admin control, with a built-in test command and deb
 ## Installation
 
 1. Drop `ZDeathMessages.jar` into your server's `plugins/` folder.
-2. Start the server once — `config.yml` and storage files will auto-generate.
+2. Start the server once to generate `config.yml`. With the default YAML backend, `playerdata.yml` appears when ZDM first saves a changed preference.
 3. Edit `config.yml` to define:
    - Message templates (under `worlds.default` or per-world sections)
    - Storage backend (YAML / SQLite / MySQL)
@@ -163,6 +163,7 @@ worlds:
           messages:
             - "&c${killer} &7shot &c${victim} &7from &c${distance}m&7 away."
         # ... AXE, BOW, CROSSBOW, TRIDENT, SPEAR, MACE, OTHER ...
+      # Remove WEAPON_GROUP.SWORD above to use this example.
       # MATERIAL:
       #   DIAMOND_SWORD:
       #     messages:
@@ -223,11 +224,15 @@ worlds:
 
 ### Template resolution order
 **PvP:** `pvp.MECHANISM.<MECHANISM>` → `pvp.WEAPON_GROUP.<group>` → `pvp.MATERIAL.<MATERIAL_NAME>` → `pvp.FALLBACK`  
-**PvE:** `pve.ENTITY.<MECHANISM>` → `pve.ENTITY.<ENTITY_NAME>` → `pve.ENTITY.FALLBACK` → `pve.ENVIRONMENT.<MECHANISM>` → `pve.ENVIRONMENT.<DAMAGE_CAUSE>` → `pve.FALLBACK`
+**PvE** checks `pve.ENTITY.<MECHANISM>` first. For a mob such as a zombie, it then checks `ZOMBIE.WEAPON_GROUP.<group>`, `ZOMBIE.MATERIAL.<material>` and the zombie’s own messages, in that order. If none match, it tries `pve.ENTITY.FALLBACK`.
+
+Environmental deaths skip the entity entries. ZDM checks `pve.ENVIRONMENT.<MECHANISM>`, then `pve.ENVIRONMENT.<DAMAGE_CAUSE>`, then `pve.FALLBACK`. A mob death can reach these entries too if there’s no matching entity template or fallback.
 
 Mechanism keys cover delivery details that Bukkit's broad damage cause does not always expose cleanly, such as `FIREWORK_ROCKET`, `WIND_CHARGE`, `MAGMA_BLOCK`, `SULFUR_CUBE_HOT`, `FALLING_STALACTITE`, `FALLING_SULFUR_SPIKE`, `STALAGMITE`, `FALL_SCAFFOLDING`, `FALL_ASSIST`, and `FALL_FINISH`. `MAGMA_BLOCK` and the older `HOT_FLOOR` key alias each other so configs continue to work on both Paper 26.1.2 and 26.2.
 
-World-specific sections are checked first; the `default` world section is the fallback for any world not explicitly listed.
+ZDM checks the whole world section before trying `worlds.default`. In the example above, `the_nether.pvp.FALLBACK` covers every PvP death in the Nether, including sword kills. Remove that fallback if you want to keep the default sword messages.
+
+A world inherits `enabled` and `regions.disabled` separately. Set `regions.disabled: []` to clear the default exclusions for one world.
 
 ### Tips
 - Each template block accepts `messages` (public) and optionally `staff-messages` (staff-only). If `staff-messages` is empty or staff view is disabled, staff see the same `messages` as everyone else.
@@ -246,13 +251,23 @@ World-specific sections are checked first; the `default` world section is the fa
 |---|---|---|
 | `/zdm` | Toggle your own custom death messages on/off | `zdeathmessages.toggle` |
 | `/zdm toggle` | Toggle your own custom death messages on/off | `zdeathmessages.toggle` |
-| `/zdm toggle <player>` | Toggle another player's custom death messages | `zdeathmessages.admin` |
+| `/zdm toggle <player>` | Toggle another online player’s custom death messages | `zdeathmessages.admin` |
 | `/zdm reload` | Reload the plugin configuration | `zdeathmessages.admin` |
-| `/zdm test <victim> PVE <entity\|cause\|mechanism> [weaponMaterial\|mechanism] [mechanism]` | Simulate a PvE death | `zdeathmessages.admin` |
-| `/zdm test <victim> PVP <killerName\|NONE> [cause\|mechanism] [weaponMaterial\|mechanism] [mechanism]` | Simulate a PvP death | `zdeathmessages.admin` |
+| `/zdm test <victim> PVE <entity\|cause\|mechanism> [weaponMaterial\|mechanism] [mechanism]` | Preview a PvE message | `zdeathmessages.admin` |
+| `/zdm test <victim> PVP <killerName\|NONE> [cause\|mechanism] [weaponMaterial\|mechanism] [mechanism]` | Preview a PvP message | `zdeathmessages.admin` |
 | `/zdm debug` | Toggle console debug output for your player session | `zdeathmessages.debug` |
 
-`/zdm` is an alias for `/zdeathmessages`. Tab-completion is included for all arguments.
+`/zdm` is an alias for `/zdeathmessages`.
+
+### Testing a message
+
+The victim must be online. A PvP killer can be offline, but the distance will be blank. Use `NONE` for an unknown killer.
+
+- `/zdm test Alex PVE CACTUS` previews cactus damage.
+- `/zdm test Alex PVE CONTACT MAGMA_BLOCK` uses the magma block mechanism.
+- `/zdm test Alex PVE WIND_CHARGE` picks the mechanism. Use `ENTITY:WIND_CHARGE` to pick the entity instead. In the weapon slot, `MATERIAL:MAGMA_BLOCK` forces an item match.
+
+Only the sender sees the preview. It picks one message, using the staff version when available and enabled for that sender. It leaves out the extra public copy, labels and separator. WorldGuard regions, player toggles, other death-message plugins and vanished-victim rules only apply to live deaths.
 
 ---
 
@@ -293,11 +308,14 @@ Requires EssentialsX, SuperVanish, or PremiumVanish. All hooks use reflection an
 
 **Vanished victim:**
 - With `victim-suppress-public: true` (default), no message is sent to non-staff viewers.
-- Staff viewers receive the `victim-staff-message` template instead (if configured).
+- Staff who have custom messages enabled receive the `victim-staff-message` template if configured.
 
 **Vanished killer:**
 - Public-facing messages use `vanished-killer-public-name` (default: `Someone`) in place of the killer's real name.
-- Staff-only messages show the killer's real name unredacted.
+- Staff-only messages show the killer’s real name.
+- The victim’s death screen and players who opted out of custom messages get a generic death message with no killer name.
+
+In worlds and regions where ZDM handles the death, these settings take priority over an event message changed by another plugin. ZDM still honours a cleared message in step-aside mode. It can’t change chat sent directly by another plugin.
 
 ---
 
@@ -320,13 +338,13 @@ Players without the permission, or staff viewers while staff view is disabled, s
 | SQLite | `SQLITE` | `plugins/ZDeathMessages/zdeathmessages.db` |
 | MySQL | `MYSQL` | (external database) |
 
-If the configured backend fails to initialise, the plugin logs a warning and automatically falls back to YAML. If YAML also fails, the plugin disables itself.
+If SQLite or MySQL fails to start, ZDM logs a warning and tries YAML. If no backend is usable at startup, ZDM disables itself. A failed reload keeps the previous backend active.
 
 ---
 
 ## Troubleshooting
 
-- **Plugin self-disables on startup:** Check that the server is running Java 25 or newer.
+- If the plugin disables itself on startup, check your Java version (25 or newer), then look for a YAML or storage error in the console.
 - **PlaceholderAPI error on startup:** PlaceholderAPI is a required dependency; the plugin cannot load without it.
 - **Custom messages not appearing:** Ensure `general.enabled: true` and `worlds.default.enabled: true`. Non-vanilla custom plugin damage is intentionally skipped, even though vanilla damage-source keys such as hot sulfur cube contact are handled.
 - **Death skipped with no message:** Another plugin may have modified the death message between event priorities. By default ZDM steps aside in this case. Set `general.plugin-coexistence.step-aside-when-message-changed: false` to have ZDM always fire, or check for conflicting death-message plugins.
