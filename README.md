@@ -163,6 +163,7 @@ worlds:
           messages:
             - "&c${killer} &7shot &c${victim} &7from &c${distance}m&7 away."
         # ... AXE, BOW, CROSSBOW, TRIDENT, SPEAR, MACE, OTHER ...
+      # Remove WEAPON_GROUP.SWORD above to use this example.
       # MATERIAL:
       #   DIAMOND_SWORD:
       #     messages:
@@ -223,11 +224,15 @@ worlds:
 
 ### Template resolution order
 **PvP:** `pvp.MECHANISM.<MECHANISM>` → `pvp.WEAPON_GROUP.<group>` → `pvp.MATERIAL.<MATERIAL_NAME>` → `pvp.FALLBACK`  
-**PvE:** `pve.ENTITY.<MECHANISM>` → `pve.ENTITY.<ENTITY_NAME>` → `pve.ENTITY.FALLBACK` → `pve.ENVIRONMENT.<MECHANISM>` → `pve.ENVIRONMENT.<DAMAGE_CAUSE>` → `pve.FALLBACK`
+**PvE** checks `pve.ENTITY.<MECHANISM>` first. For a mob such as a zombie, it then checks `ZOMBIE.WEAPON_GROUP.<group>`, `ZOMBIE.MATERIAL.<material>` and the zombie’s own messages, in that order. If none match, it tries `pve.ENTITY.FALLBACK`.
+
+Environmental deaths skip the entity entries. ZDM checks `pve.ENVIRONMENT.<MECHANISM>`, then `pve.ENVIRONMENT.<DAMAGE_CAUSE>`, then `pve.FALLBACK`. A mob death can reach these entries too if there’s no matching entity template or fallback.
 
 Mechanism keys cover delivery details that Bukkit's broad damage cause does not always expose cleanly, such as `FIREWORK_ROCKET`, `WIND_CHARGE`, `MAGMA_BLOCK`, `SULFUR_CUBE_HOT`, `FALLING_STALACTITE`, `FALLING_SULFUR_SPIKE`, `STALAGMITE`, `FALL_SCAFFOLDING`, `FALL_ASSIST`, and `FALL_FINISH`. `MAGMA_BLOCK` and the older `HOT_FLOOR` key alias each other so configs continue to work on both Paper 26.1.2 and 26.2.
 
-World-specific sections are checked first; the `default` world section is the fallback for any world not explicitly listed.
+ZDM checks the whole world section before trying `worlds.default`. In the example above, `the_nether.pvp.FALLBACK` covers every PvP death in the Nether, including sword kills. Remove that fallback if you want to keep the default sword messages.
+
+A world inherits `enabled` and `regions.disabled` separately. Set `regions.disabled: []` to clear the default exclusions for one world.
 
 ### Tips
 - Each template block accepts `messages` (public) and optionally `staff-messages` (staff-only). If `staff-messages` is empty or staff view is disabled, staff see the same `messages` as everyone else.
