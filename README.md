@@ -61,7 +61,7 @@ Use `/zdm test` to preview a template and `/zdm debug` to check which message wa
 ## Installation
 
 1. Drop `ZDeathMessages.jar` into your server's `plugins/` folder.
-2. Start the server once — `config.yml` and storage files will auto-generate.
+2. Start the server once to generate `config.yml`. With the default YAML backend, `playerdata.yml` appears when ZDM first saves a changed preference.
 3. Edit `config.yml` to define:
    - Message templates (under `worlds.default` or per-world sections)
    - Storage backend (YAML / SQLite / MySQL)
@@ -335,13 +335,13 @@ Players without the permission, or staff viewers while staff view is disabled, s
 | SQLite | `SQLITE` | `plugins/ZDeathMessages/zdeathmessages.db` |
 | MySQL | `MYSQL` | (external database) |
 
-If the configured backend fails to initialise, the plugin logs a warning and automatically falls back to YAML. If YAML also fails, the plugin disables itself.
+If SQLite or MySQL fails to start, ZDM logs a warning and tries YAML. If no backend is usable at startup, ZDM disables itself. A failed reload keeps the previous backend active.
 
 ---
 
 ## Troubleshooting
 
-- **Plugin self-disables on startup:** Check that the server is running Java 25 or newer.
+- If the plugin disables itself on startup, check your Java version (25 or newer), then look for a YAML or storage error in the console.
 - **PlaceholderAPI error on startup:** PlaceholderAPI is a required dependency; the plugin cannot load without it.
 - **Custom messages not appearing:** Ensure `general.enabled: true` and `worlds.default.enabled: true`. Non-vanilla custom plugin damage is intentionally skipped, even though vanilla damage-source keys such as hot sulfur cube contact are handled.
 - **Death skipped with no message:** Another plugin may have modified the death message between event priorities. By default ZDM steps aside in this case. Set `general.plugin-coexistence.step-aside-when-message-changed: false` to have ZDM always fire, or check for conflicting death-message plugins.
