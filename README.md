@@ -1,6 +1,8 @@
 # 🌟 ZDeathMessages
 *Developed by Zenologia*
 
+[Buy the plugin](https://builtbybit.com/resources/zdeathmessages-custom-death-messages.116030/)
+
 A hierarchical, template-driven death message system built for Paper servers — supporting PvP mechanism and weapon-group routing, per-mob PvE templates, world-specific overrides, staff views, vanish integration, per-player toggles, and three storage backends.  
 Use `/zdm test` to preview a template and `/zdm debug` to check which message was sent during a real death.
 
